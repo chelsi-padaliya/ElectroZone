@@ -1,5 +1,6 @@
 import connectDB from "@/lib/db";
 import User from "@/models/User";
+import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -26,8 +27,14 @@ export async function POST(req: Request) {
       );
     }
 
-    await User.create({ name, email, phone, password });
+const hashedPassword = await bcrypt.hash(password, 10);
 
+await User.create({
+  name,
+  email,
+  phone,
+  password: hashedPassword,
+});
     return NextResponse.json({ success: true });
 
   } catch (error) {

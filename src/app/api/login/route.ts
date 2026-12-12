@@ -26,8 +26,34 @@ export async function POST(req: Request) {
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+const storedPassword = user.password;
 
+let isMatch = false;
+
+if (
+  storedPassword.startsWith("$2a$") ||
+  storedPassword.startsWith("$2b$") ||
+  storedPassword.startsWith("$2y$")
+) {
+  // Existing bcrypt password
+  isMatch = await bcrypt.compare(password, storedPassword);
+} else {
+  // Legacy plain-text password
+  isMatch = password === storedPassword;
+
+  // Upgrade to bcrypt after successful login
+  if (isMatch) {
+    user.password = await bcrypt.hash(password, 10);
+    await user.save();
+  }
+}
+
+if (!isMatch) {
+  return NextResponse.json({
+    success: false,
+    message: "Invalid password",
+  });
+}
     if (!isMatch) {
       return NextResponse.json({
         success: false,
